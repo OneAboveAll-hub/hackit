@@ -51,7 +51,7 @@ export function TaskSummary({ items }) {
           {items
             .filter((item) => !item.done)
             .map((item, index) => (
-              <li key={index}>{taskText(item, t)}</li>
+              <li key={item.id ?? index}>{taskText(item, t)}</li>
             ))}
         </ul>
       )}
@@ -88,15 +88,14 @@ export function DayList({ items, changeTask, add }) {
         max={items.length || 1}
         value={completed}
       />
-      {/* Preserve each row's position and scheduled time, including after undo. */}
       {items.map((item, index) => {
         const scheduled =
           item.time && clock.format(new Date(item.day + "T" + item.time));
         return (
-          <label key={index} className="task actionable">
+          <label key={item.id ?? index} className="task actionable">
             <input
               type="checkbox"
-              checked={item.done}
+              checked={Boolean(item.done)}
               onChange={(event) => changeTask(item, event.target.checked)}
             />
             <span className={item.done ? "strike" : ""}>

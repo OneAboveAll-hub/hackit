@@ -1,6 +1,7 @@
 import Carousel from "./Carousel";
 import { LanguagePicker, useLang } from "./Language";
 import Assistant from "./Assistant";
+import { api, loadAuth, saveAuth, setUnauthorizedHandler } from "./api";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Sprout,
@@ -12,12 +13,10 @@ import {
   ArrowRight,
   CircleHelp,
   X,
-  ArrowLeft,
   UserRound,
   ChevronDown,
-  Smartphone,
-  KeyRound,
-  RefreshCw,
+  Mail,
+  Lock,
 } from "lucide-react";
 import "./portal.css";
 
@@ -58,138 +57,158 @@ const services = [
     tone: "purple",
   },
 ];
-const sessionKey = "agri-demo-session-v12";
-const demoNumber = "0000000000";
-function resumeDemo() {
-  try {
-    return sessionStorage.getItem(sessionKey) === "active";
-  } catch {
-    return false;
-  }
-}
 
-// These numbers are deliberately public demo values. Production login and
-// session verification belong on the server. No phone or code is persisted.
 function Login({ target, close, finish }) {
   const { t: tr } = useLang();
-  const [number, setNumber] = useState(demoNumber);
-  const [code, setCode] = useState("");
-  const [entry, setEntry] = useState("");
+  const [authMode, setAuthMode] = useState("login");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const otpInput = useRef(null);
+  const emailInput = useRef(null);
+
   useEffect(() => {
-    if (code) otpInput.current?.focus();
-  }, [code]);
-  function issue() {
-    let next = String(100000 + Math.floor(Math.random() * 900000));
-    if (next === code) next = String(+code === 999999 ? 100000 : +code + 1);
-    setCode(next);
-    setEntry("");
-    setError("");
-  }
-  function submit(e) {
+    emailInput.current?.focus();
+  }, [authMode]);
+
+  async function submit(e) {
     e.preventDefault();
-    if (!code) {
-      if (number !== demoNumber)
-        return setError(
-          "Use 0000000000 for the demo. Please leave out personal numbers.",
-        );
-      issue();
-      return;
+    if (busy) return;
+    setError("");
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      return setError("Enter your email and password.");
     }
-    if (entry !== code)
-      return setError(
-        "That code doesn’t match. Enter the six digits shown above.",
-      );
-    finish(target);
+    if (authMode === "signup" && password.length < 8) {
+      return setError("Password must be at least 8 characters.");
+    }
+    setBusy(true);
+    try {
+      const result =
+        authMode === "signup"
+          ? await api.auth.signup({
+              email: cleanEmail,
+              password,
+              full_name: fullName.trim(),
+            })
+          : await api.auth.login({ email: cleanEmail, password });
+      saveAuth({ user: result.user, access_token: result.access_token });
+      finish(result.user, target);
+    } catch (err) {
+      setError(err.message || "Authentication failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
-    <form onSubmit={submit} autoComplete="off" className="login-form">
+    <form onSubmit={submit} className="login-form">
       <div className="row">
         <div className="login-symbol">
-          {code ? <KeyRound /> : <Smartphone />}
+          {authMode === "signup" ? <UserRound /> : <Lock />}
         </div>
         <button type="button" aria-label={tr("Close login")} onClick={close}>
           <X />
         </button>
       </div>
-      <h2 id="dialog-title">{tr(code ? "Enter demo OTP" : "Farmer login")}</h2>
+      <h2 id="dialog-title">
+        {tr(authMode === "signup" ? "Create account" : "Farmer login")}
+      </h2>
       <p>
         {tr("Continue to")}{" "}
         <strong>
           {tr(target ? services[target - 1].title : "Farm overview")}
         </strong>
       </p>
-      {!code ? (
+      <div className="auth-tabs" role="tablist" aria-label={tr("Account mode")}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={authMode === "login"}
+          onClick={() => {
+            setAuthMode("login");
+            setError("");
+          }}
+        >
+          {tr("Sign in")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={authMode === "signup"}
+          onClick={() => {
+            setAuthMode("signup");
+            setError("");
+          }}
+        >
+          {tr("Register")}
+        </button>
+      </div>
+      {authMode === "signup" && (
         <>
-          <label htmlFor="mobile">{tr("Demo mobile number")}</label>
-          <div className="phone-field">
-            <b>+91</b>
-            <input
-              id="mobile"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              autoComplete="off"
-              value={number}
-              aria-describedby="demo-note"
-              onChange={(e) => {
-                setNumber(e.target.value.replace(/[^0-9]/g, ""));
-                setError("");
-              }}
-            />
-          </div>
-          <small id="demo-note">
-            {tr(
-              "Use 0000000000. The code appears on this screen. No SMS is sent.",
-            )}
-          </small>
-        </>
-      ) : (
-        <>
-          <div className="demo-code" role="status">
-            {tr("Demo OTP")} <b>{code}</b>
-          </div>
-          <label htmlFor="otp">{tr("Six-digit code")}</label>
+          <label htmlFor="full-name">{tr("Full name")}</label>
           <input
-            id="otp"
-            ref={otpInput}
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={6}
-            placeholder={tr("Enter code")}
-            value={entry}
+            id="full-name"
+            type="text"
+            autoComplete="name"
+            maxLength={80}
+            placeholder={tr("e.g. Ravi Kumar")}
+            value={fullName}
             onChange={(e) => {
-              setEntry(e.target.value.replace(/[^0-9]/g, ""));
+              setFullName(e.target.value);
               setError("");
             }}
           />
         </>
       )}
+      <label htmlFor="email" className="icon-label">
+        <Mail size={14} aria-hidden="true" /> {tr("Email address")}
+      </label>
+      <input
+        id="email"
+        ref={emailInput}
+        type="email"
+        required
+        autoComplete="email"
+        placeholder={tr("farmer@example.com")}
+        value={email}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          setError("");
+        }}
+      />
+      <label htmlFor="password" className="icon-label">
+        <Lock size={14} aria-hidden="true" /> {tr("Password")}
+      </label>
+      <input
+        id="password"
+        type="password"
+        required
+        minLength={authMode === "signup" ? 8 : 1}
+        autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+        placeholder={
+          authMode === "signup"
+            ? tr("At least 8 characters")
+            : tr("Enter your password")
+        }
+        value={password}
+        onChange={(e) => {
+          setPassword(e.target.value);
+          setError("");
+        }}
+      />
       {error && <p role="alert">{tr(error)}</p>}
-      <button className="primary" type="submit">
-        {tr(code ? "Verify & sign in" : "Get demo OTP")}
+      <button className="primary" type="submit" disabled={busy}>
+        {tr(
+          busy
+            ? "Please wait…"
+            : authMode === "signup"
+              ? "Create account"
+              : "Sign in",
+        )}
         <ArrowRight size={20} />
       </button>
-      {code && (
-        <div className="row space">
-          <button
-            type="button"
-            onClick={() => {
-              setCode("");
-              setEntry("");
-              setError("");
-            }}
-          >
-            <ArrowLeft size={16} />
-            {tr("Back")}
-          </button>
-          <button type="button" onClick={issue}>
-            <RefreshCw size={16} />
-            {tr("New code")}
-          </button>
-        </div>
-      )}
     </form>
   );
 }
@@ -218,12 +237,49 @@ function Popup({ children, close }) {
 
 export default function Portal({ Dashboard }) {
   const { t: tr } = useLang();
-  const [active, setActive] = useState(resumeDemo);
+  const [user, setUser] = useState(() => loadAuth()?.user || null);
+  const [checking, setChecking] = useState(() => Boolean(loadAuth()?.access_token));
   const [target, setTarget] = useState(0);
   const [popup, show] = useState("");
   const [menu, expand] = useState(false);
   const trigger = useRef(null);
   const group = useRef(null);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setChecking(false);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    const existing = loadAuth();
+    if (!existing?.access_token) {
+      setChecking(false);
+      return;
+    }
+    let active = true;
+    api.auth
+      .me()
+      .then((me) => {
+        if (!active) return;
+        saveAuth({ user: me, access_token: existing.access_token });
+        setUser(me);
+      })
+      .catch(() => {
+        if (!active) return;
+        saveAuth(null);
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!menu) return;
     function outside(e) {
@@ -242,6 +298,7 @@ export default function Portal({ Dashboard }) {
       document.removeEventListener("keydown", key);
     };
   }, [menu]);
+
   function login(index = 0) {
     expand(false);
     setTarget(index);
@@ -250,19 +307,32 @@ export default function Portal({ Dashboard }) {
   function close() {
     show("");
   }
-  function session(value) {
-    try {
-      if (value) sessionStorage.setItem(sessionKey, "active");
-      else sessionStorage.removeItem(sessionKey);
-    } catch {
-      /* in-memory demo only */
-    }
+  function finishLogin(signedInUser, destination) {
     close();
-    setActive(value);
+    setTarget(destination);
+    setUser(signedInUser);
     window.scrollTo(0, 0);
   }
-  if (active)
-    return <Dashboard firstPage={target} signOut={() => session(false)} />;
+  function signOut() {
+    saveAuth(null);
+    setUser(null);
+    window.scrollTo(0, 0);
+  }
+
+  if (checking) {
+    return (
+      <main className="portal">
+        <div className="portal-content" style={{ padding: "4rem 1.5rem" }}>
+          <p role="status">{tr("Checking your session…")}</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (user) {
+    return <Dashboard user={user} firstPage={target} signOut={signOut} />;
+  }
+
   return (
     <main className="portal">
       <nav aria-label={tr("Farmer portal")} className="portal-nav">
@@ -273,7 +343,7 @@ export default function Portal({ Dashboard }) {
         <div
           className="service-menu"
           ref={group}
-          onMouseEnter={(e) => {
+          onMouseEnter={() => {
             if (!menu && window.matchMedia("(hover: hover)").matches)
               expand("hover");
           }}
@@ -344,33 +414,28 @@ export default function Portal({ Dashboard }) {
       </div>
       <footer className="portal-content">
         <span>{tr("AgriShield farmer portal")}</span>
-        <small>{tr("Demo mode · Sample data")}</small>
+        <small>{tr("Connected to AgriShield API")}</small>
       </footer>
       {popup && (
         <Popup close={close}>
           {popup === "login" ? (
-            <Login target={target} close={close} finish={() => session(true)} />
+            <Login target={target} close={close} finish={finishLogin} />
           ) : (
             <div className="help-content">
               <div className="row space">
-                <h2 id="dialog-title">{tr("Using the demo")}</h2>
+                <h2 id="dialog-title">{tr("Getting started")}</h2>
                 <button aria-label={tr("Close help")} onClick={close}>
                   <X />
                 </button>
               </div>
               <p>
                 {tr(
-                  "Choose a service or open the dashboard. Keep the sample number and enter the code shown on screen.",
+                  "Create an account or sign in with your email and password to manage your farms, tasks, weather forecasts, and crop scans.",
                 )}
               </p>
               <p>
                 {tr(
-                  "Use Crop scan to take or upload a photo. Weather and scan results are examples. Photos stay in this tab.",
-                )}
-              </p>
-              <p>
-                {tr(
-                  "Sign out from the sidebar. Farm records remain in this browser, so use sample data only.",
+                  "Use Crop scan to capture or upload a leaf photo. Uploaded photos are saved to your account history; automated disease diagnosis is not configured yet.",
                 )}
               </p>
               <button className="primary" onClick={() => login()}>

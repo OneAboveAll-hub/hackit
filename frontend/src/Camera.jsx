@@ -105,7 +105,13 @@ function Live({ side, close, capture, flip, fail }) {
   );
 }
 
-export default function CameraPicker({ preview, photo, record }) {
+export default function CameraPicker({
+  preview,
+  photo,
+  record,
+  onUpload,
+  uploading,
+}) {
   const { t: tr } = useLang();
   const [live, setLive] = useState(false),
     [side, setSide] = useState("environment"),
@@ -137,14 +143,14 @@ export default function CameraPicker({ preview, photo, record }) {
     )
       return fail("Choose a JPG, PNG or WebP up to 10 MB.");
     setError("");
-    preview(URL.createObjectURL(file));
+    preview({ url: URL.createObjectURL(file), file });
   }
   return (
     <section>
       <h2>{tr("Crop photo")}</h2>
       <p>
         {tr(
-          "Frame the affected area in good light. Photos stay in this tab. Disease analysis is not connected yet.",
+          "Frame the affected area in good light. Upload your photo to save it to your farm history.",
         )}
       </p>
       {live ? (
@@ -166,7 +172,10 @@ export default function CameraPicker({ preview, photo, record }) {
             <button
               className="primary"
               onClick={() => {
-                preview(URL.createObjectURL(shot.blob));
+                preview({
+                  url: URL.createObjectURL(shot.blob),
+                  file: shot.blob,
+                });
                 setShot("");
               }}
             >
@@ -196,21 +205,31 @@ export default function CameraPicker({ preview, photo, record }) {
             onChange={pick}
           />
           {error && <p role="alert">{tr(error)}</p>}
-          {photo && (
+          {photo?.url && (
             <>
               <img
-                src={photo}
+                src={photo.url}
                 alt={tr("Crop preview")}
                 onError={() => {
-                  preview("");
+                  preview(null);
                   fail("Image unreadable. Try another photo.");
                 }}
               />
               <div className="controls">
-                <button className="primary" onClick={record}>
+                {onUpload && (
+                  <button
+                    className="primary"
+                    disabled={uploading}
+                    onClick={() => onUpload(photo.file)}
+                  >
+                    <Upload size={18} />
+                    {tr(uploading ? "Uploading…" : "Send to backend")}
+                  </button>
+                )}
+                <button disabled={uploading} onClick={record}>
                   {tr("Record observation")}
                 </button>
-                <button onClick={() => preview("")}>
+                <button disabled={uploading} onClick={() => preview(null)}>
                   {tr("Remove photo")}
                 </button>
               </div>

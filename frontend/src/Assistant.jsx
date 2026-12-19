@@ -1,11 +1,10 @@
 import { useLang } from "./Language";
 import { TaskSummary } from "./Tasks";
+import { api } from "./api";
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Bot, Send, X, ArrowRight, RotateCcw } from "lucide-react";
 
-// Only an explicitly configured build can contact a server, after sign-in.
-const endpoint = import.meta.env.VITE_CHAT_URL?.trim();
 const guestPrompts = ["How do I sign in?", "Add a farm", "Scan a crop"];
 const farmPrompts = [
   "Today’s tasks",
@@ -27,11 +26,9 @@ function localAnswer(question, farm, tr) {
     };
   if (/login|log in|sign in|otp|లాగిన్|ఓటీపీ|लॉगिन|ओटीपी/.test(q))
     return farm
-      ? { text: tr("You’re signed in to the demo.") }
+      ? { text: tr("You’re signed in.") }
       : page(
-          tr(
-            "Use 0000000000. The code appears on this screen. No SMS is sent.",
-          ),
+          tr("Sign in or create an account using your email and password."),
           "Farmer login",
           0,
         );
@@ -80,7 +77,7 @@ function localAnswer(question, farm, tr) {
   )
     return page(
       tr(
-        "Frame the affected area in good light. Photos stay in this tab. Disease analysis is not connected yet.",
+        "Frame the affected area in good light and upload it on Crop scan. Automated disease classification is not configured yet.",
       ),
       farm ? "Open crop scan" : "Sign in to scan",
       3,
@@ -91,22 +88,15 @@ function localAnswer(question, farm, tr) {
     )
   )
     return page(
-      !farm
-        ? tr("Sign in to see the sample field forecast.")
-        : tr(
-            farm.sample
-              ? "Sample weather for {name} is 29°C with 78% humidity. The rain warning is simulated."
-              : "There’s no live forecast for {name} yet.",
-            farm,
-          ),
+      farm
+        ? tr("Open Weather to view the live forecast for {name}.", farm)
+        : tr("Sign in to view the weather forecast for your fields."),
       farm ? "View weather" : "Sign in for weather",
       2,
     );
   if (/irrigat|water|crop care|నీటి|నీరు|సంరక్షణ|सिंचाई|पानी|देखभाल/.test(q))
     return page(
-      tr(
-        "Sample plan · Check field moisture and drainage before deciding whether to irrigate.",
-      ),
+      tr("Open Crop care to run a weather-aware assessment for your field."),
       "Open crop care",
       4,
     );
@@ -136,9 +126,10 @@ function localAnswer(question, farm, tr) {
     ),
   };
 }
+
 export default function Assistant({
   farm,
-  today,
+  today = [],
   route,
   openForm,
   hidden,
@@ -154,7 +145,8 @@ export default function Assistant({
     input = useRef(null),
     feed = useRef(null),
     request = useRef(null);
-  const connected = Boolean(farm && endpoint);
+  const connected = Boolean(farm);
+
   useEffect(() => {
     if (!visible) return;
     const el = dialog.current;
@@ -200,11 +192,8 @@ export default function Assistant({
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
       const { crop, soil, area, sown, location } = farm;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
+      const data = await api.chat.send(
+        {
           message: question,
           language: lang,
           farm: {
@@ -218,14 +207,15 @@ export default function Assistant({
             role: m.user ? "user" : "assistant",
             content: m.text,
           })),
-        }),
-      });
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      if (typeof data.reply !== "string" || !data.reply.trim())
+        },
+        controller.signal,
+      );
+      if (typeof data?.reply !== "string" || !data.reply.trim()) {
         throw new Error();
-      if (request.current === controller)
+      }
+      if (request.current === controller) {
         setMessages((old) => [...old, { text: data.reply.trim() }]);
+      }
     } catch {
       if (request.current === controller) {
         setFailure(
@@ -273,7 +263,7 @@ export default function Assistant({
                 <div>
                   <h2 id="chat-title">{tr("Ask AgriShield")}</h2>
                   <small>
-                    {tr(connected ? "Agent API" : "Demo assistant")}
+                    {tr(connected ? "Agent API" : "Assistant")}
                     {farm ? " · " + farm.name : ""}
                   </small>
                 </div>
@@ -302,10 +292,8 @@ export default function Assistant({
                 <p>
                   {tr(
                     connected
-                      ? "Your question, recent chat and field details will be sent to the configured agent."
-                      : farm
-                        ? "What would you like to check for {name}? I can show saved details, list pending tasks or help you scan a crop."
-                        : "Welcome! I can help you sign in, add a farm or find a tool.",
+                      ? "Your question, recent chat and field details will be sent to the AgriShield API."
+                      : "Welcome! I can help you sign in, add a farm or find a tool.",
                     farm || {},
                   )}
                 </p>

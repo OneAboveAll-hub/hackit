@@ -46,6 +46,15 @@ const soils = [
   "Laterite soil",
   "Not sure",
 ];
+export const WATER_SOURCES = [
+  "Canal",
+  "Borewell",
+  "Rain-fed",
+  "Drip irrigation",
+  "Sprinkler",
+  "River / Pond",
+  "Not sure",
+];
 const other = "__custom";
 const locations = [
   "Guntur, Andhra Pradesh",
@@ -63,7 +72,6 @@ const locations = [
   "Tirupati, Andhra Pradesh",
 ];
 
-// Keep earlier free-text entries exactly as entered when editing a V1.2 farm.
 function Choice({ name, label, options, value = "" }) {
   const { t: tr } = useLang();
   const [choice, setChoice] = useState(
@@ -132,7 +140,7 @@ export default function FarmFields({ farm = {}, today, farms }) {
           list="farm-places"
           autoComplete="off"
           required
-          maxLength={60}
+          maxLength={120}
           pattern=".*\S.*"
           defaultValue={farm.location}
           placeholder={tr("Village or town")}
@@ -167,6 +175,17 @@ export default function FarmFields({ farm = {}, today, farms }) {
           max={today}
           defaultValue={farm.sown}
         />
+      </label>
+      <label>
+        {tr("Water source")}
+        <select name="water_source" defaultValue={farm.water_source || ""}>
+          <option value="">{tr("Select water source (optional)")}</option>
+          {WATER_SOURCES.map((source) => (
+            <option key={source} value={source}>
+              {tr(source)}
+            </option>
+          ))}
+        </select>
       </label>
     </div>
   );
@@ -229,6 +248,7 @@ export function ActivityFields({ observation, farm, today }) {
           {tr("Time")}
           <input
             type="time"
+            required
             name="time"
             defaultValue={new Date().toTimeString().slice(0, 5)}
           />

@@ -1,38 +1,58 @@
--- Applied to agri-sense-ai Supabase project on 2026-12-19.
--- New tables used by React farm and activity screens.
-create table if not exists public.farms (
- id uuid primary key default gen_random_uuid(),
- owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- name text not null check(length(btrim(name)) between 1 and 60),
- location text not null check(length(btrim(location)) between 1 and 120),
- crop text not null check(length(btrim(crop)) between 1 and 60),
- soil text not null check(length(btrim(soil)) between 1 and 60),
- area numeric(12,3) not null check(area > 0),
- sown date not null, water_source text,
- created_at timestamptz not null default now()
+-- Standalone PostgreSQL schema for AgriShield.
+-- Safe to run repeatedly on startup (idempotent).
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-create index if not exists farms_owner_idx on public.farms(owner_id,created_at desc);
-alter table public.farms enable row level security;
-revoke all on public.farms from public,anon,authenticated;
-grant select,insert,update on public.farms to authenticated;
-create policy farm_read_own on public.farms for select to authenticated using(owner_id=(select auth.uid()));
-create policy farm_insert_own on public.farms for insert to authenticated with check(owner_id=(select auth.uid()));
-create policy farm_update_own on public.farms for update to authenticated using(owner_id=(select auth.uid())) with check(owner_id=(select auth.uid()));
-create table if not exists public.farm_items (
- id uuid primary key default gen_random_uuid(),
- owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- farm_id uuid not null references public.farms(id) on delete cascade,
- type text not null check(type in ('Task','Observation')),
- category text not null default 'General',
- text text not null check(length(btrim(text)) between 1 and 240),
- day date not null, time text not null default '09:00',
- done boolean not null default false, completed_at timestamptz,
- created_at timestamptz not null default now()
+
+CREATE TABLE IF NOT EXISTS public.farms (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 60),
+    location TEXT NOT NULL CHECK (length(btrim(location)) BETWEEN 1 AND 120),
+    crop TEXT NOT NULL CHECK (length(btrim(crop)) BETWEEN 1 AND 60),
+    soil TEXT NOT NULL CHECK (length(btrim(soil)) BETWEEN 1 AND 60),
+    area NUMERIC(12, 3) NOT NULL CHECK (area > 0),
+    sown DATE NOT NULL,
+    water_source TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-create index if not exists items_farm_idx on public.farm_items(owner_id,farm_id,day desc);
-alter table public.farm_items enable row level security;
-revoke all on public.farm_items from public,anon,authenticated;
-grant select,insert,update on public.farm_items to authenticated;
-create policy item_read_own on public.farm_items for select to authenticated using(owner_id=(select auth.uid()) and exists(select 1 from public.farms f where f.id=farm_id and f.owner_id=(select auth.uid())));
-create policy item_insert_own on public.farm_items for insert to authenticated with check(owner_id=(select auth.uid()) and exists(select 1 from public.farms f where f.id=farm_id and f.owner_id=(select auth.uid())));
-create policy item_update_own on public.farm_items for update to authenticated using(owner_id=(select auth.uid()) and exists(select 1 from public.farms f where f.id=farm_id and f.owner_id=(select auth.uid()))) with check(owner_id=(select auth.uid()) and exists(select 1 from public.farms f where f.id=farm_id and f.owner_id=(select auth.uid())));
+
+CREATE INDEX IF NOT EXISTS farms_owner_idx
+    ON public.farms (owner_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.farm_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    farm_id UUID NOT NULL REFERENCES public.farms(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN ('Task', 'Observation')),
+    category TEXT NOT NULL DEFAULT 'General',
+    text TEXT NOT NULL CHECK (length(btrim(text)) BETWEEN 1 AND 240),
+    day DATE NOT NULL,
+    time TEXT NOT NULL DEFAULT '09:00',
+    done BOOLEAN NOT NULL DEFAULT false,
+    completed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS items_farm_idx
+    ON public.farm_items (owner_id, farm_id, day DESC, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.farm_activities (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    image_key TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS activities_owner_idx
+    ON public.farm_activities (owner_id, created_at DESC);
