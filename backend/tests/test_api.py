@@ -174,3 +174,27 @@ def test_postgres_config_guards(monkeypatch):
     resp = client.post("/api/auth/login", json={"email": "x@example.com", "password": "password123"})
     assert resp.status_code == 503
     assert Path(store.SCHEMA_PATH).is_file()
+
+
+def test_weather_query_validation(monkeypatch):
+    from app import main as app_main
+
+    resp = client.get("/api/weather")
+    assert resp.status_code == 422
+
+    async def fake_coords(lat, lon, label=None):
+        return {
+            "location": label or f"{lat},{lon}",
+            "latitude": lat,
+            "longitude": lon,
+            "current": {"temperature_2m": 30},
+            "daily": {"time": []},
+            "source": "Open-Meteo",
+            "sample": False,
+        }
+
+    monkeypatch.setattr(app_main, "forecast_by_coords", fake_coords)
+    ok = client.get("/api/weather?lat=16.3&lon=80.4&label=Guntur")
+    assert ok.status_code == 200
+    assert ok.headers.get("cache-control") == "no-store"
+    assert ok.json()["location"] == "Guntur"

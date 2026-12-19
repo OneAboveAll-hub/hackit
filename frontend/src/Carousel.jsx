@@ -1,12 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ChevronRight,
-  ChevronLeft,
-  Pause,
-  Play,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { useLang } from "./Language";
+
 const slides = [
   [
     "Stay ahead of",
@@ -30,58 +25,28 @@ const slides = [
     2,
   ],
 ];
+
+const SLIDE_INTERVAL_MS = 3000;
+
 export default function Carousel({ login, blocked }) {
   const { t } = useLang();
-  const [index, set] = useState(0);
-  const [paused, pause] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [hover, over] = useState(false);
-  const start = useRef(null);
-  const [away, setAway] = useState(document.hidden);
+  const [index, setIndex] = useState(0);
+
   useEffect(() => {
-    const visibility = () => setAway(document.hidden);
-    document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
-  }, []);
-  useEffect(() => {
-    if (blocked || paused || hover || away) return;
+    if (blocked) return;
     const timer = setInterval(() => {
-      if (!document.querySelector("dialog[open]"))
-        set((i) => (i + 1) % slides.length);
-    }, 7000);
+      if (!document.hidden && !document.querySelector("dialog[open]")) {
+        setIndex((i) => (i + 1) % slides.length);
+      }
+    }, SLIDE_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [paused, hover, blocked, away]);
-  function move(i) {
-    set((i + slides.length) % slides.length);
-    pause(true);
-  }
-  function swipe(e) {
-    if (!start.current) return;
-    const dx = e.changedTouches[0].clientX - start.current.clientX,
-      dy = e.changedTouches[0].clientY - start.current.clientY;
-    start.current = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
-      move(index + (dx < 0 ? 1 : -1));
-  }
+  }, [blocked]);
+
   return (
     <div
       className="panorama"
       role="region"
       aria-label={t("Farm highlights")}
-      onMouseEnter={() => over(true)}
-      onMouseLeave={() => over(false)}
-      onFocus={(e) => {
-        if (e.target.matches(":focus-visible")) pause(true);
-      }}
-      onTouchStart={(e) => {
-        start.current = e.touches[0];
-      }}
-      onTouchEnd={swipe}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") move(index + 1);
-        if (e.key === "ArrowLeft") move(index - 1);
-      }}
     >
       <div
         className={
@@ -94,7 +59,7 @@ export default function Carousel({ login, blocked }) {
         }
       />
       <div className="portal-content">
-        <div className="slide-stack" aria-live={paused ? "polite" : "off"}>
+        <div className="slide-stack" aria-live="off">
           {slides.map(([top, bottom, copy, button, destination], i) => (
             <div className="slide-copy" key={i} aria-hidden={index !== i}>
               <h1>
@@ -112,35 +77,6 @@ export default function Carousel({ login, blocked }) {
               </button>
             </div>
           ))}
-        </div>
-        <div className="slide-controls">
-          <button
-            aria-label={t("Previous slide")}
-            onClick={() => move(index - 1)}
-          >
-            <ChevronLeft size={19} />
-          </button>
-          {slides.map((s, i) => (
-            <button
-              key={i}
-              className="slide-dot"
-              aria-label={t(s[3]) + " · " + (i + 1)}
-              aria-current={index === i ? "true" : undefined}
-              onClick={() => move(i)}
-            />
-          ))}
-          <button aria-label={t("Next slide")} onClick={() => move(index + 1)}>
-            <ChevronRight size={19} />
-          </button>
-          <button
-            aria-label={t(paused ? "Play slideshow" : "Pause slideshow")}
-            onClick={() => {
-              pause(!paused);
-              over(false);
-            }}
-          >
-            {paused ? <Play size={15} /> : <Pause size={15} />}
-          </button>
         </div>
       </div>
     </div>

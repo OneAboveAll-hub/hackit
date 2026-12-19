@@ -133,11 +133,23 @@ export const api = {
     timeline: () => request("/api/activities"),
   },
   weather: {
-    get: (location, signal) =>
-      request(`/api/weather?location=${encodeURIComponent(location)}`, {
+    get: (target, signal) => {
+      const params = new URLSearchParams();
+      if (typeof target === "string") {
+        params.set("location", target);
+      } else if (target?.lat != null && target?.lon != null) {
+        params.set("lat", String(target.lat));
+        params.set("lon", String(target.lon));
+        if (target.label) params.set("label", target.label);
+      } else if (target?.location) {
+        params.set("location", target.location);
+      }
+      params.set("t", String(Date.now()));
+      return request(`/api/weather?${params.toString()}`, {
         auth: false,
         signal,
-      }),
+      });
+    },
   },
   cropCare: {
     assess: (payload) =>

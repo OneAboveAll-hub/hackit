@@ -520,3 +520,63 @@ html:not(:lang(en)) .days .forecast-day {
     height: 22px;
   }
 }
+
+.weather-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.weather-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.weather-meta small {
+  color: #466052;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.weather-icon-btn {
+  padding: 6px;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 8px;
+  justify-content: center;
+  background: #edf5ef;
+  color: #135a38;
+}
+.weather-icon-btn:hover {
+  background: #d8ecde;
+}
+.weather-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.weather-search {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.weather-search input {
+  flex: 1;
+  min-width: 180px;
+}
+.weather-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #425c4d;
+  font-size: 13px;
+}
+.spin {
+  animation: weather-spin 0.9s linear infinite;
+}
+@keyframes weather-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -28,6 +28,8 @@ import {
   Sun,
   Menu,
   LogOut,
+  LocateFixed,
+  RefreshCw,
 } from "lucide-react";
 import "./style.css";
 import "./workspace.css";
@@ -71,6 +73,11 @@ function App({ user, firstPage, signOut }) {
   const [weatherData, setWeatherData] = state(null);
   const [weatherLoading, setWeatherLoading] = state(false);
   const [weatherError, setWeatherError] = state("");
+  const [weatherTarget, setWeatherTarget] = state(null);
+  const [weatherQuery, setWeatherQuery] = state("");
+  const [weatherUpdatedAt, setWeatherUpdatedAt] = state(null);
+  const [geoLoading, setGeoLoading] = state(false);
+  const [weatherTick, setWeatherTick] = state(0);
   const [careWater, setCareWater] = state("Canal");
   const [careResult, setCareResult] = state(null);
   const [careLoading, setCareLoading] = state(false);
@@ -132,8 +139,6 @@ function App({ user, firstPage, signOut }) {
   useEffect(() => {
     if (!f) {
       setItems([]);
-      setWeatherData(null);
-      setWeatherError("");
       setCareResult(null);
       return;
     }
@@ -157,29 +162,114 @@ function App({ user, firstPage, signOut }) {
         if (active) setLoadingItems(false);
       });
 
-    const controller = new AbortController();
-    setWeatherLoading(true);
-    setWeatherError("");
-    api.weather
-      .get(f.location, controller.signal)
-      .then((data) => {
-        if (active) setWeatherData(data);
-      })
-      .catch((err) => {
-        if (active && err.name !== "AbortError") {
-          setWeatherData(null);
-          setWeatherError(err.message || "Forecast unavailable.");
-        }
-      })
-      .finally(() => {
-        if (active) setWeatherLoading(false);
-      });
-
     return () => {
       active = false;
-      controller.abort();
     };
   }, [f?.id, f?.location]);
+
+  // Reset weather target to farm location whenever the active farm changes.
+  useEffect(() => {
+    if (f?.location) {
+      setWeatherTarget({ type: "farm", location: f.location });
+      setWeatherQuery(f.location);
+    } else {
+      setWeatherTarget(null);
+      setWeatherQuery("");
+      setWeatherData(null);
+      setWeatherError("");
+      setWeatherUpdatedAt(null);
+    }
+  }, [f?.id, f?.location]);
+
+  const fetchWeather = useCallback(
+    (target, signal) => {
+      if (!target) return;
+      setWeatherLoading(true);
+      setWeatherError("");
+      const req =
+        target.type === "coords"
+          ? { lat: target.lat, lon: target.lon, label: target.label }
+          : { location: target.location };
+      return api.weather
+        .get(req, signal)
+        .then((data) => {
+          setWeatherData(data);
+          setWeatherUpdatedAt(data?.fetched_at || new Date().toISOString());
+        })
+        .catch((err) => {
+          if (err.name !== "AbortError") {
+            setWeatherError(err.message || "Forecast unavailable.");
+          }
+        })
+        .finally(() => {
+          if (!signal?.aborted) setWeatherLoading(false);
+        });
+    },
+    [],
+  );
+
+  // Fetch immediately on target change / manual tick, and auto-refresh every 60s + on tab focus.
+  useEffect(() => {
+    if (!weatherTarget) return;
+    const controller = new AbortController();
+    fetchWeather(weatherTarget, controller.signal);
+
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchWeather(weatherTarget);
+    }, 60000);
+
+    const onVisible = () => {
+      if (!document.hidden) fetchWeather(weatherTarget);
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [weatherTarget, weatherTick, fetchWeather]);
+
+  function searchWeatherLocation(e) {
+    e.preventDefault();
+    const cleaned = weatherQuery.trim();
+    if (cleaned.length < 2) {
+      setWeatherError("Enter at least 2 characters for a city or town.");
+      return;
+    }
+    setWeatherTarget({ type: "custom", location: cleaned });
+  }
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setWeatherError("Geolocation is not supported by this browser.");
+      return;
+    }
+    setGeoLoading(true);
+    setWeatherError("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeoLoading(false);
+        setWeatherTarget({
+          type: "coords",
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+          label: "Current location",
+        });
+      },
+      (err) => {
+        setGeoLoading(false);
+        setWeatherError(
+          err.code === 1
+            ? "Location access denied. Allow location permission or search a city."
+            : "Could not detect your location. Try searching a city instead.",
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  }
 
   useEffect(() => {
     if (!modal) return;
@@ -356,15 +446,79 @@ function App({ user, firstPage, signOut }) {
     .slice(0, 2)
     .reduce((sum, v) => sum + (Number(v) || 0), 0);
 
+  const updatedLabel = weatherUpdatedAt
+    ? new Date(weatherUpdatedAt).toLocaleTimeString(lang + "-IN", {
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : "";
+
   const weather = (
     <section className="sky">
-      <h2>
-        {page === 2 ? weatherData?.location || f?.location || tr("Weather") : tr("Today’s weather")}
-      </h2>
-      {weatherLoading ? (
+      <div className="weather-head">
+        <h2>
+          {page === 2
+            ? weatherData?.location || weatherTarget?.location || f?.location || tr("Weather")
+            : tr("Today’s weather")}
+        </h2>
+        <div className="weather-meta">
+          {updatedLabel && (
+            <small>
+              {weatherLoading ? tr("Updating…") : `${tr("Updated")} ${updatedLabel}`}
+            </small>
+          )}
+          <button
+            type="button"
+            className="weather-icon-btn"
+            aria-label={tr("Use my location")}
+            title={tr("Use my location")}
+            disabled={geoLoading}
+            onClick={useCurrentLocation}
+          >
+            <LocateFixed size={16} />
+          </button>
+          <button
+            type="button"
+            className="weather-icon-btn"
+            aria-label={tr("Refresh weather")}
+            title={tr("Refresh weather")}
+            disabled={weatherLoading || !weatherTarget}
+            onClick={() => setWeatherTick((n) => n + 1)}
+          >
+            <RefreshCw size={16} className={weatherLoading ? "spin" : ""} />
+          </button>
+        </div>
+      </div>
+      {page === 2 && (
+        <form className="weather-search" onSubmit={searchWeatherLocation}>
+          <input
+            type="text"
+            value={weatherQuery}
+            onChange={(e) => setWeatherQuery(e.target.value)}
+            placeholder={tr("Search city or village…")}
+            aria-label={tr("Weather location")}
+            maxLength={120}
+          />
+          <button type="submit" className="primary" disabled={weatherLoading}>
+            {tr("Check")}
+          </button>
+          {f && weatherTarget?.type !== "farm" && (
+            <button
+              type="button"
+              onClick={() => {
+                setWeatherTarget({ type: "farm", location: f.location });
+                setWeatherQuery(f.location);
+              }}
+            >
+              {tr("Farm location")}
+            </button>
+          )}
+        </form>
+      )}
+      {weatherError && <p role="alert">{weatherError}</p>}
+      {weatherLoading && !weatherData ? (
         <p role="status">{tr("Loading live forecast…")}</p>
-      ) : weatherError ? (
-        <p role="alert">{weatherError}</p>
       ) : weatherData?.current ? (
         <>
           <div className="row current">
@@ -373,6 +527,11 @@ function App({ user, firstPage, signOut }) {
               {Math.round(weatherData.current.temperature_2m)}°C
             </strong>
             <div>
+              {weatherData.current.apparent_temperature != null && (
+                <span>
+                  {tr("Feels like")} {Math.round(weatherData.current.apparent_temperature)}°C
+                </span>
+              )}
               <span>
                 <Droplets />
                 {tr("Humidity")} {weatherData.current.relative_humidity_2m}%
@@ -383,6 +542,11 @@ function App({ user, firstPage, signOut }) {
               </span>
             </div>
           </div>
+          {page === 0 && weatherData.location && (
+            <small className="weather-place">
+              <MapPin size={13} aria-hidden="true" /> {weatherData.location}
+            </small>
+          )}
           <div className="days">
             {(daily.time || []).slice(0, 5).map((isoDay, i) => {
               const rainMm = Number(daily.precipitation_sum?.[i] || 0);
@@ -416,7 +580,7 @@ function App({ user, firstPage, signOut }) {
           </div>
         </>
       ) : (
-        <p>{tr("Add a farm to see live weather forecasts.")}</p>
+        <p>{tr("Search a location, use GPS, or add a farm to see live weather.")}</p>
       )}
     </section>
   );
@@ -661,7 +825,7 @@ function App({ user, firstPage, signOut }) {
               <>
                 {weather}
                 {alert}
-                <p>{tr("Live forecast provided by Open-Meteo.")}</p>
+                <p>{tr("Live forecast provided by Open-Meteo · Auto-updates every minute.")}</p>
               </>
             )}
             {page === 3 && f && (

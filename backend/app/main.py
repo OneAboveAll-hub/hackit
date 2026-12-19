@@ -6,14 +6,14 @@ from pathlib import Path
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 
 from . import store
 from .schemas import ActivityIn, ActivityUpdate, ChatIn, CropCareIn, FarmIn, LoginIn, SignupIn
-from .weather import forecast
+from .weather import forecast, forecast_by_coords
 
 load_dotenv()
 
@@ -137,8 +137,19 @@ def record_observation(body: ActivityIn, user: dict = Depends(actor)):
 
 
 @app.get("/api/weather")
-async def get_weather(location: str = Query(min_length=2, max_length=120)):
-    return await forecast(location)
+async def get_weather(
+    response: Response,
+    location: str | None = Query(default=None, min_length=2, max_length=120),
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lon: float | None = Query(default=None, ge=-180, le=180),
+    label: str | None = Query(default=None, max_length=120),
+):
+    response.headers["Cache-Control"] = "no-store"
+    if lat is not None and lon is not None:
+        return await forecast_by_coords(lat, lon, label)
+    if location and location.strip():
+        return await forecast(location.strip())
+    raise HTTPException(422, "Provide either a location name or both lat and lon coordinates")
 
 
 @app.post("/api/crop-care")

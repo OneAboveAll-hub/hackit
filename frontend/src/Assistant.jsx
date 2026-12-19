@@ -3,7 +3,26 @@ import { TaskSummary } from "./Tasks";
 import { api } from "./api";
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Bot, Send, X, ArrowRight, RotateCcw } from "lucide-react";
+import { Send, X, ArrowRight, RotateCcw } from "lucide-react";
+
+function AssistantIcon({ size = 28 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      <path d="M12 8.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 const guestPrompts = ["How do I sign in?", "Add a farm", "Scan a crop"];
 const farmPrompts = [
@@ -244,7 +263,7 @@ export default function Assistant({
         hidden={hidden}
         onClick={() => setVisible(true)}
       >
-        <Bot size={28} />
+        <AssistantIcon size={28} />
       </button>
       {visible &&
         createPortal(
@@ -259,7 +278,7 @@ export default function Assistant({
           >
             <div className="chat-layout">
               <div className="chat-bar">
-                <Bot size={28} />
+                <AssistantIcon size={26} />
                 <div>
                   <h2 id="chat-title">{tr("Ask AgriShield")}</h2>
                   <small>
