@@ -1,0 +1,494 @@
+/* Form controls share a label gap and an inset focus ring. */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.entry-dialog {
+  width: min(610px, calc(100vw - 28px));
+  max-width: 100%;
+  max-height: calc(100dvh - 36px);
+  border: 0;
+  padding: 0;
+  border-radius: 21px;
+  box-shadow: 0 20px 60px #10291d38;
+  overscroll-behavior: contain;
+}
+.entry-dialog::backdrop {
+  background: rgba(9, 35, 23, 0.48);
+  backdrop-filter: blur(2px);
+}
+.entry-dialog form {
+  padding: 25px 28px 28px;
+  gap: 23px;
+}
+.entry-dialog .row {
+  justify-content: space-between;
+}
+.entry-dialog .row button {
+  color: #436052;
+  background: #f2f6f3;
+  border-radius: 50%;
+  padding: 8px;
+}
+.entry-dialog .row button:hover {
+  background: #dfede4;
+}
+.entry-dialog h2 {
+  font-size: 25px;
+  line-height: 1.3;
+}
+.entry-farm {
+  margin-top: -12px;
+  color: #45604f;
+}
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 21px;
+  align-items: start;
+}
+.entry-grid label,
+.entry-choice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.entry-grid label {
+  gap: 9px;
+  font-weight: 600;
+  line-height: 1.38;
+  font-size: 15px;
+}
+.entry-choice {
+  gap: 15px;
+}
+.entry-wide {
+  grid-column: 1/-1;
+}
+.entry-dialog :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 10px 12px;
+  color: #142f23;
+  line-height: 1.4;
+  font-size: 16px;
+  font-weight: 400;
+  border-radius: 10px;
+  border: 1px solid #b8cabe;
+}
+.entry-dialog input::placeholder,
+.entry-dialog select:invalid {
+  color: #68796e;
+}
+.entry-dialog select option {
+  color: #142f23;
+}
+.entry-dialog .primary {
+  min-height: 48px;
+}
+.login-form label {
+  margin-bottom: -5px;
+}
+dialog :is(input, select):focus,
+.farm-selector select:focus {
+  outline: 0;
+  border-color: #187549;
+  box-shadow:
+    inset 0 0 0 1px #187549,
+    0 0 0 3px #2188581c;
+}
+.farm-selector {
+  align-self: flex-start;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  color: #085332;
+}
+.farm-selector select {
+  min-width: 0;
+  max-width: min(410px, calc(100% - 30px));
+  font-weight: 600;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+.task small {
+  max-width: 47%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 570px) {
+  .entry-dialog {
+    max-height: calc(100dvh - 20px);
+    border-radius: 16px;
+  }
+  .entry-dialog form {
+    padding: 18px 19px 20px;
+    gap: 18px;
+  }
+  .entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .entry-dialog h2 {
+    font-size: 22px;
+  }
+  .entry-grid label {
+    gap: 8px;
+  }
+  .entry-dialog :is(input, select) {
+    height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  dialog :is(input, select):focus,
+  .farm-selector select:focus {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* The desktop launcher has a dedicated gutter. Small screens use a header icon. */
+.ask-button[hidden] {
+  display: none;
+}
+.ask-button {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  justify-content: center;
+  background: #075738;
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 5px 18px #07371e40;
+  border: 2px solid white;
+  position: fixed;
+  bottom: 22px;
+  right: 19px;
+  z-index: 5;
+}
+.ask-button:hover,
+.ask-button:focus-visible {
+  background: #097248;
+  color: white;
+  box-shadow: 0 7px 22px #07371e55;
+}
+.ask-button svg {
+  width: 28px;
+  height: 28px;
+}
+@media (min-width: 1101px) {
+  main:not(.portal) {
+    padding-right: 90px;
+  }
+  .portal footer {
+    padding-right: 55px;
+  }
+  .ask-button:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 1100px) {
+  .ask-button {
+    position: static;
+    width: 40px;
+    height: 40px;
+    border: none;
+    box-shadow: none;
+  }
+  .ask-button svg {
+    width: 23px;
+    height: 23px;
+  }
+  header .ask-button {
+    margin-left: auto;
+  }
+  header .bell {
+    margin-left: 0;
+  }
+  header .primary {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  header .ask-button {
+    width: 34px;
+    height: 34px;
+  }
+  header .ask-button svg {
+    width: 21px;
+    height: 21px;
+  }
+  header .primary {
+    margin-left: auto;
+  }
+  header {
+    gap: 6px;
+  }
+  .portal-nav .ask-button {
+    width: 35px;
+    height: 35px;
+  }
+  .portal-nav .ask-button svg {
+    width: 22px;
+  }
+}
+@media (max-width: 660px) {
+  .portal-nav .help {
+    padding: 5px;
+  }
+  .portal-nav .brand {
+    font-size: 20px;
+  }
+  .portal-nav .primary {
+    gap: 5px;
+    padding: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .portal-nav .brand {
+    font-size: 18px;
+  }
+  .portal-nav .brand svg {
+    width: 21px;
+  }
+  .portal-nav .primary {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  .portal-nav {
+    gap: 3px;
+  }
+  .portal-nav .help {
+    padding: 4px;
+  }
+  .portal-nav .ask-button {
+    width: 31px;
+    height: 31px;
+  }
+  header h1 {
+    font-size: 19px;
+  }
+  header .badge {
+    order: 1;
+  }
+  header .primary {
+    order: 2;
+  }
+}
+.farm-chat {
+  position: fixed;
+  inset: auto max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  width: min(399px, calc(100vw - 32px));
+  max-width: 100vw;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  box-shadow: 0 18px 75px #00190f38;
+}
+.farm-chat::backdrop {
+  background: #001b1229;
+}
+.chat-layout {
+  display: flex;
+  flex-direction: column;
+  height: min(540px, calc(100dvh - 32px));
+  background: #f7faf7;
+}
+.chat-bar {
+  background: #075437;
+  color: white;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 13px 16px 18px;
+}
+.chat-bar > div {
+  margin-right: auto;
+  min-width: 0;
+}
+.chat-bar h2 {
+  font-size: 19px;
+}
+.chat-bar small {
+  display: block;
+  color: #d2eedb;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.chat-bar button {
+  color: white;
+  justify-content: center;
+  min-width: 35px;
+  padding: 7px;
+}
+.chat-bar button:hover {
+  background: #ffffff21;
+}
+.chat-bar button:focus-visible {
+  outline-color: #fff;
+}
+.chat-feed {
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.chat-feed > p,
+.chat-feed > .mine,
+.chat-feed > .reply {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  align-self: flex-start;
+  background: white;
+  border: 1px solid #dce7df;
+  max-width: 90%;
+  border-radius: 15px 15px 15px 4px;
+  padding: 11px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.chat-feed > .mine {
+  align-self: flex-end;
+  background: #d8f4de;
+  border-color: #c6e9ce;
+  border-radius: 15px 15px 4px 15px;
+}
+.chat-feed .link {
+  margin-top: 8px;
+  font-size: 14px;
+  padding-block: 3px;
+}
+.chat-feed [role="alert"] {
+  color: #953a18;
+  background: #fff1df;
+}
+.chat-suggestions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 14px 12px;
+}
+.chat-suggestions button {
+  padding: 6px 10px;
+  border: 1px solid #b6d7c3;
+  background: white;
+  font-size: 13px;
+  color: #0a5735;
+  border-radius: 18px;
+}
+.chat-suggestions button:hover {
+  background: #def2e5;
+}
+.chat-input {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  background: white;
+  border-top: 1px solid #dfebe2;
+  padding: 14px;
+}
+.chat-input input {
+  min-width: 0;
+  flex: 1;
+}
+.chat-input button.primary {
+  display: flex;
+  flex: none;
+  height: 46px;
+  width: 46px;
+  padding: 0;
+  border-radius: 12px;
+}
+.farm-chat button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 540px) {
+  .farm-chat {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-height: 100dvh;
+    border-radius: 20px 20px 0 0;
+  }
+  .chat-layout {
+    height: min(660px, 96dvh);
+  }
+  .chat-input {
+    padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 480px) {
+  .chat-suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 5px;
+  }
+  .chat-suggestions button {
+    white-space: nowrap;
+  }
+  .chat-bar,
+  .chat-input {
+    padding-block: 8px;
+  }
+  .chat-feed {
+    padding: 10px;
+  }
+}
+
+.farm-selector {
+  width: min(100%, 355px);
+}
+.farm-selector select {
+  flex: 1;
+}
+@media (max-width: 510px) {
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    row-gap: 8px;
+    align-items: center;
+  }
+  header .badge {
+    grid-row: 2;
+    grid-column: 1/3;
+    justify-self: start;
+    margin-left: 6px;
+  }
+  header .primary {
+    grid-row: 2;
+    grid-column: 3/5;
+    justify-self: end;
+  }
+  header h1 {
+    grid-row: 1;
+    grid-column: 2;
+    white-space: nowrap;
+    font-size: clamp(17px, 5vw, 21px);
+  }
+  header .mobile {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  header .ask-button {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+  header .bell {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  aside.show {
+    top: 97px;
+  }
+}

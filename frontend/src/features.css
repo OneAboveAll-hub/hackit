@@ -1,0 +1,522 @@
+.language {
+  display: flex;
+  position: relative;
+  align-items: center;
+  flex: none;
+}
+.language svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+  color: #0b613c;
+}
+.language select {
+  padding: 8px 7px 8px 35px;
+  font-size: 15px;
+  min-height: 40px;
+  background: #fff;
+  border: 1px solid #bfd2c5;
+  border-radius: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+header .language {
+  margin-left: auto;
+}
+header .ask-button,
+header .bell {
+  margin-left: 0;
+}
+.portal-nav {
+  gap: clamp(10px, 1.3vw, 20px);
+}
+.portal-nav .brand {
+  flex-shrink: 0;
+}
+.portal-nav button {
+  line-height: 1.4;
+}
+html:lang(te) body {
+  font-family: "Nirmala UI", "Noto Sans Telugu", sans-serif;
+}
+html:lang(hi) body {
+  font-family: "Nirmala UI", "Noto Sans Devanagari", sans-serif;
+}
+html:not(:lang(en)) :is(h1, h2, .service strong, .brand) {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+html:not(:lang(en)) .brand {
+  font-family: "Segoe UI", Arial, sans-serif;
+  letter-spacing: -1px;
+}
+html:not(:lang(en)) .panorama h1 {
+  font-size: clamp(40px, 4.3vw, 70px);
+  line-height: 1.25;
+}
+html:not(:lang(en)) .service strong {
+  font-size: clamp(18px, 1.35vw, 23px);
+}
+html:not(:lang(en)) :is(.service b, .service span) {
+  line-height: 1.6;
+}
+html:not(:lang(en)) header h1 {
+  font-size: clamp(21px, 2.1vw, 32px);
+}
+html:not(:lang(en)) .current {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+html:not(:lang(en)) .current strong {
+  font-size: 39px;
+}
+html:not(:lang(en)) .health {
+  flex-wrap: wrap;
+}
+html:not(:lang(en)) .health > div:last-child {
+  flex: 1;
+  min-width: 140px;
+}
+html:not(:lang(en)) .login-form label {
+  margin-bottom: -2px;
+}
+html:not(:lang(en)) .days .forecast-day {
+  font-size: 13px;
+}
+.panorama {
+  padding-block: 45px 98px;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.panorama::before {
+  z-index: -1;
+}
+.photo-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: 60% 48%;
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+.show-photo {
+  opacity: 1;
+}
+.scan-photo {
+  background-image: url(./scan.png);
+}
+.rain-photo {
+  background-image: url(./rain.png);
+}
+.slide-stack {
+  display: grid;
+}
+.slide-copy {
+  grid-area: 1/1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transition: opacity 0.38s;
+  min-width: 0;
+}
+.slide-copy[aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.slide-copy h1 {
+  max-width: 73%;
+}
+.slide-copy p {
+  margin: 15px 0 23px;
+}
+.slide-copy button {
+  margin-top: auto;
+}
+.slide-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  right: 5.5%;
+  bottom: 96px;
+  padding: 5px 8px;
+  border-radius: 25px;
+  background: #062d22b8;
+  backdrop-filter: blur(8px);
+  border: 1px solid #ffffff4d;
+}
+.slide-controls button {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  color: white;
+  border-radius: 50%;
+}
+.slide-controls button:hover {
+  background: #ffffff21;
+}
+.slide-controls .slide-dot {
+  width: 21px;
+}
+.slide-dot::before {
+  content: "";
+  height: 8px;
+  width: 8px;
+  background: white;
+  opacity: 0.6;
+  border-radius: 10px;
+  transition: width 0.2s;
+}
+.slide-dot[aria-current="true"]::before {
+  width: 19px;
+  opacity: 1;
+  background: #ffda72;
+}
+.daylist {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+.daylist > .row {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.daylist .row small {
+  font-variant-numeric: tabular-nums;
+  color: #183326;
+}
+.daylist progress {
+  margin-block: 4px;
+  accent-color: #327d36;
+}
+.daylist .task.actionable {
+  margin-inline: 0;
+  padding-inline: 0;
+  min-height: 36px;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  -webkit-tap-highlight-color: #2083341c;
+}
+.daylist .task::before {
+  content: "";
+  position: absolute;
+  inset: 1px -6px;
+  border-radius: 8px;
+  z-index: -1;
+}
+.daylist .task:has(input:focus-visible)::before {
+  background-color: #eaf6ea;
+}
+@media (hover: hover) and (pointer: fine) {
+  .daylist .task.actionable:hover::before {
+    background-color: #eaf6ea;
+  }
+}
+.daylist .task small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.daylist .task .strike {
+  text-decoration-thickness: 1.5px;
+  color: #647368;
+}
+.daylist .task span {
+  min-width: 0;
+  flex: 1;
+}
+.daylist .task input {
+  accent-color: #307b33;
+  flex-shrink: 0;
+}
+.daylist .new-task {
+  font-size: 14px;
+  gap: 6px;
+  width: fit-content;
+}
+.daylist .all-done {
+  display: flex;
+  gap: 9px;
+  color: #075535;
+  align-items: center;
+  font-weight: 600;
+}
+.task-summary {
+  padding-top: 4px;
+}
+.task-summary ul {
+  padding-inline-start: 20px;
+  margin: 6px 0;
+}
+.task-summary strong {
+  color: #126039;
+}
+.chat-bar {
+  gap: 6px;
+}
+.chat-bar h2 {
+  font-size: 17px;
+}
+.chat-bar small {
+  font-size: 12px;
+}
+.chat-suggestions button {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.chat-feed .reply > button.link {
+  margin-top: 4px;
+}
+@media (max-width: 1220px) {
+  header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .portal-nav {
+    gap: 8px;
+  }
+  .portal-nav .help span {
+    display: none;
+  }
+  .portal-nav .primary {
+    padding: 10px 12px;
+  }
+  .portal-nav .brand {
+    font-size: 24px;
+  }
+  .portal-nav .service-menu > button {
+    padding: 5px;
+  }
+}
+@media (max-width: 930px) {
+  .portal-nav .service-menu {
+    display: none;
+  }
+  .portal-nav .brand {
+    font-size: 22px;
+  }
+  .slide-controls {
+    bottom: 72px;
+    right: 3.5%;
+  }
+  .panorama {
+    padding-block: 38px 82px;
+  }
+  .slide-copy h1 {
+    max-width: 85%;
+  }
+  .portal-nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto auto;
+    grid-template-areas: "menu head head robot bell" "lang lang demo add add";
+    gap: 6px;
+    align-items: center;
+  }
+  header h1 {
+    grid-area: head;
+    font-size: 21px;
+    white-space: normal;
+  }
+  header .language {
+    grid-area: lang;
+    margin: 0;
+  }
+  header .badge {
+    grid-area: demo;
+    margin: 0;
+    justify-self: center;
+  }
+  header .mobile {
+    grid-area: menu;
+  }
+  header .ask-button {
+    grid-area: robot;
+  }
+  header .bell {
+    grid-area: bell;
+  }
+  header .primary {
+    grid-area: add;
+    justify-self: end;
+    white-space: nowrap;
+  }
+  aside.show {
+    top: 100px;
+  }
+  .language select {
+    font-size: 14px;
+    padding-block: 6px;
+    min-height: 36px;
+  }
+  .portal-nav .language select {
+    max-width: 119px;
+  }
+  .slide-controls {
+    position: static;
+    width: fit-content;
+    margin-top: 22px;
+  }
+  .panorama {
+    padding-block: 34px 65px;
+  }
+  .slide-copy h1 {
+    max-width: 100%;
+  }
+  .slide-copy p {
+    font-size: 16px;
+    max-width: 32ch;
+  }
+  .panorama .slide-copy h1 {
+    font-size: clamp(36px, 7vw, 47px);
+  }
+  html:not(:lang(en)) .panorama h1 {
+    font-size: clamp(32px, 6.8vw, 41px);
+  }
+  .photo-layer {
+    background-position: 73% center;
+  }
+  .panorama {
+    --field-shade: linear-gradient(90deg, #062718dc, #06271866);
+  }
+  .portal-nav .help {
+    padding: 4px;
+  }
+}
+@media (max-width: 600px) {
+  .portal-nav {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "logo robot help" "language login login";
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .portal-nav .brand {
+    grid-area: logo;
+  }
+  .portal-nav .ask-button {
+    grid-area: robot;
+  }
+  .portal-nav .help {
+    grid-area: help;
+  }
+  .portal-nav .primary {
+    grid-area: login;
+    justify-self: end;
+    white-space: nowrap;
+    padding: 8px 11px;
+  }
+  .portal-nav .language {
+    grid-area: language;
+  }
+  .portal-nav .language select {
+    padding-block: 5px;
+  }
+  .service b,
+  .service strong {
+    overflow-wrap: anywhere;
+  }
+  .service b {
+    font-size: 13px;
+  }
+  html:not(:lang(en)) .service strong {
+    font-size: 16px;
+  }
+  .portal .service {
+    padding: 13px;
+  }
+  .slide-controls {
+    padding-block: 3px;
+  }
+  .slide-controls .slide-dot {
+    width: 25px;
+  }
+  .panorama .start {
+    padding: 12px 16px;
+  }
+  .alert button {
+    margin-left: 0;
+  }
+  html:not(:lang(en)) .hero b {
+    font-size: 14px;
+  }
+  .chat-suggestions {
+    gap: 5px;
+  }
+  .chat-suggestions button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  header {
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: "menu head robot bell" "lang lang add add";
+  }
+  header .badge {
+    display: none;
+  }
+  header .primary {
+    padding: 9px;
+  }
+  header .language select {
+    max-width: 118px;
+  }
+  .grid .daylist .task {
+    flex-wrap: wrap;
+  }
+  .daylist .task small {
+    max-width: 36%;
+  }
+  .chat-layout {
+    height: min(710px, 96dvh);
+  }
+}
+@media (max-width: 360px) {
+  .language select {
+    padding-left: 8px;
+  }
+  .language svg {
+    display: none;
+  }
+  html:not(:lang(en)) header h1 {
+    font-size: 17px;
+  }
+  .slide-copy h1 {
+    font-size: 31px;
+  }
+}
+
+/* Keep the outer days' weather tooltips inside the forecast panel. */
+.days .forecast-day::after {
+  max-width: 250%;
+  white-space: normal;
+  width: max-content;
+  overflow-wrap: anywhere;
+}
+.days .forecast-day:first-child::after {
+  left: 0;
+  transform: none;
+}
+.days .forecast-day:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+@media (pointer: coarse) {
+  .daylist .task.actionable {
+    min-height: 44px;
+  }
+  .daylist .task input {
+    width: 22px;
+    height: 22px;
+  }
+}
